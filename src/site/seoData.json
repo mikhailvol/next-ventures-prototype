@@ -1,0 +1,32 @@
+{
+  "/": {
+    "title": "Home Page | Next Ventures",
+    "description": "Backing the future of whole-person health",
+    "imageUrl": "/assets/29c5557321.webp"
+  },
+  "/contact": {
+    "title": "Contact",
+    "description": "Contact Next Ventures to share your deck. We back early-stage founders in whole-person health, prevention, and care. Get a partner response within five days.",
+    "imageUrl": "/assets/29c5557321.webp"
+  },
+  "/privacy-policy": {
+    "title": "Privacy Policy",
+    "description": "Read the Next Ventures Privacy Policy to learn how we handle information from founders and visitors with care while building the future of whole-person health.",
+    "imageUrl": "/assets/29c5557321.webp"
+  },
+  "/portfolio": {
+    "title": "Portfolio | Next Ventures",
+    "description": "The companies we back across prevention, performance, care delivery, diagnostics, and the infrastructure connecting them in whole-person health.",
+    "imageUrl": "/assets/29c5557321.webp"
+  },
+  "/team": {
+    "title": "Team | Next Ventures",
+    "description": "Meet the senior partnership behind Next Ventures, operators who have built and scaled companies in health, care, and the infrastructure that connects them.",
+    "imageUrl": "/assets/29c5557321.webp"
+  },
+  "default": {
+    "title": "Next Ventures",
+    "description": "Backing the future of whole-person health",
+    "imageUrl": "/assets/29c5557321.webp"
+  }
+}
