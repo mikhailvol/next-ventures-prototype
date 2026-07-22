@@ -1,170 +1,256 @@
 import { useEffect, useRef, useState } from 'react';
 
-interface Principle {
-  numeral: string;
-  title: string;
-  phrase: string;
-}
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-const PRINCIPLES: Principle[] = [
-  {
-    numeral: '01',
-    title: 'Move care upstream',
-    phrase:
-      'We back prevention, behavior change, and better sensing, the daily habits and earlier signals that compound into decades of better outcomes long before a clinic visit is needed.',
-  },
-  {
-    numeral: '02',
-    title: 'Treat the whole person',
-    phrase:
-      'We fund teams rebuilding how clinical and behavioral care reach people, integrated and accessible, designed around the whole person rather than a single visit code or symptom.',
-  },
-  {
-    numeral: '03',
-    title: 'Underwrite in decades',
-    phrase:
-      'We write first checks where the work is hardest to underwrite, with partner-grade attention and the patience to be useful long before a Series A is on the table.',
-  },
-];
-
-const PrincipleRow = ({
-  principle,
-  index,
-}: {
-  principle: Principle;
-  index: number;
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
+export const ApproachSection = () => {
+  const scrollTrackRef = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = scrollTrackRef.current;
     if (!el) return;
+
     const prefersReduced = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
     if (prefersReduced) {
-      setInView(true);
+      setProgress(1);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.4 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const rect = el.getBoundingClientRect();
+        const viewH = window.innerHeight;
+        const scrollable = rect.height - viewH;
+        if (scrollable <= 0) return;
+        const raw = -rect.top / scrollable;
+        setProgress(clamp01(raw));
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
+  // Smooth ease with a slight overshoot for energy
+  const t = clamp01(progress);
+  const smooth = t < 0.5
+    ? 4 * t * t * t
+    : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  // Health: starts at far left edge, converges to center
+  // At t=0: translateX(-420px) translateY(-90px) rotate(-3deg)
+  // At t=1: translateX(0) translateY(0) rotate(0)
+  const healthX = -420 * (1 - smooth);
+  const healthY = -90 * (1 - smooth);
+  const healthRotate = -3 * (1 - smooth);
+
+  // Care: starts at far right edge, slightly lower, converges to center
+  const careX = 420 * (1 - smooth);
+  const careY = 90 * (1 - smooth);
+  const careRotate = 3 * (1 - smooth);
+
+  // Cards scale down slightly as they approach center
+  const cardScale = 1 - 0.04 * smooth;
+
+  // Glow intensity increases as cards get closer
+  const glowOpacity = smooth * 0.6;
+
+  // Both cards fade out in the last 15%
+  const mergeT = clamp01((t - 0.85) / 0.15);
+  const cardOpacity = 1 - mergeT;
+
+  // Convergence: hidden until the last 15%, then fades in
+  const convOpacity = mergeT;
+  const convScale = 0.88 + 0.12 * mergeT;
+
   return (
-    <div
-      id={`index-approach-principle-${index}`}
-      ref={ref}
-      className='py-12 lg:py-16'
-    >
-      <div className='flex items-baseline gap-6'>
+    <>
+      {/* Intro section with watermark */}
+      <section
+        id='index-approach-section'
+        className='relative w-full bg-canvas border-t border-default overflow-hidden'
+        style={{ paddingTop: '112px', paddingBottom: '0px' }}
+      >
         <span
-          className='text-accent shrink-0'
+          aria-hidden='true'
+          className='pointer-events-none select-none absolute -top-2 left-0 w-full text-strong/[0.04] whitespace-nowrap'
           style={{
-            fontSize: 'clamp(20px, 2vw, 26px)',
+            fontSize: 'clamp(120px, 22vw, 320px)',
             fontWeight: 500,
-            letterSpacing: '0',
+            letterSpacing: '-0.03em',
+            lineHeight: 1,
           }}
         >
-          {principle.numeral}
+          Approach
         </span>
-        <h3
-          className='text-default'
-          style={{
-            fontSize: 'clamp(22px, 2.4vw, 30px)',
-            fontWeight: 500,
-            lineHeight: 1.2,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {principle.title}
-        </h3>
-      </div>
 
-      {/* Orange underline expands left to right on enter */}
+        <div className='relative z-10 w-full max-w-[1100px] mx-auto px-6 md:px-12 lg:px-16'>
+          <p
+            className='max-w-[52ch] text-default mt-24 lg:mt-40'
+            style={{
+              fontSize: 'clamp(18px, 1.8vw, 22px)',
+              lineHeight: 1.5,
+              letterSpacing: '-0.005em',
+            }}
+          >
+            We sit at the intersection of companies that empower consumers to direct their own care and companies that work with providers, payors, and pharma to improve the health of the broader population.
+          </p>
+        </div>
+      </section>
+
+      {/* Convergence scroll track */}
       <div
-        id={`index-approach-underline-${index}`}
-        aria-hidden='true'
-        className='mt-8 h-px bg-accent origin-left'
-        style={{
-          transform: inView ? 'scaleX(1)' : 'scaleX(0)',
-          transition: 'transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1)',
-        }}
-      />
-
-      {/* Larger companion phrase fades in */}
-      <p
-        className='mt-8 max-w-[60ch] text-muted'
-        style={{
-          fontSize: 'clamp(16px, 1.5vw, 19px)',
-          lineHeight: 1.5,
-          letterSpacing: '0',
-          opacity: inView ? 1 : 0,
-          transform: inView ? 'translateY(0)' : 'translateY(8px)',
-          transition:
-            'opacity 700ms ease 200ms, transform 700ms ease 200ms',
-        }}
+        ref={scrollTrackRef}
+        id='index-approach-scroll-track'
+        className='relative bg-canvas'
+        style={{ height: '280vh' }}
       >
-        {principle.phrase}
-      </p>
-    </div>
-  );
-};
+        <div className='sticky top-0 h-screen flex items-center justify-center overflow-hidden'>
+          {/* Ambient glow that intensifies as cards approach */}
+          <div
+            aria-hidden='true'
+            className='absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full'
+            style={{
+              width: '400px',
+              height: '400px',
+              background: 'radial-gradient(circle, rgb(var(--accent)) 0%, transparent 70%)',
+              opacity: glowOpacity,
+              filter: 'blur(80px)',
+              pointerEvents: 'none',
+            }}
+          />
 
-export const ApproachSection = () => {
-  return (
-    <section
-      id='index-approach-section'
-      className='relative w-full bg-canvas border-t border-default overflow-hidden'
-      style={{ paddingTop: '112px', paddingBottom: '112px' }}
-    >
-      {/* Oversized low-contrast watermark heading */}
-      <span
-        aria-hidden='true'
-        className='pointer-events-none select-none absolute -top-2 left-0 w-full text-strong/[0.04] whitespace-nowrap'
-        style={{
-          fontSize: 'clamp(120px, 22vw, 320px)',
-          fontWeight: 500,
-          letterSpacing: '-0.03em',
-          lineHeight: 1,
-        }}
-      >
-        Approach
-      </span>
+          {/* Vertical center hairline */}
+          <div
+            aria-hidden='true'
+            className='absolute left-1/2 top-0 bottom-0 w-px bg-strong/10'
+            style={{ transform: 'translateX(-0.5px)' }}
+          />
 
-      <div
-        id='index-approach-inner'
-        className='relative z-10 w-full max-w-[1100px] mx-auto px-6 md:px-12 lg:px-16'
-      >
-        <p
-          className='max-w-[52ch] text-default mt-24 lg:mt-40'
-          style={{
-            fontSize: 'clamp(18px, 1.8vw, 22px)',
-            lineHeight: 1.5,
-            letterSpacing: '-0.005em',
-          }}
-        >
-          An early-stage firm with a long horizon. We partner with founders when conviction matters more than traction, then stay close with the capital, network, and operating support to build care that is proactive and interconnected rather than fragmented and reactive.
-        </p>
+          {/* Health card — far left */}
+          <div
+            id='index-approach-health'
+            className='absolute left-1/2 top-1/2'
+            style={{
+              transform: `translate(calc(-50% + ${healthX}px), calc(-50% + ${healthY}px)) rotate(${healthRotate}deg) scale(${cardScale})`,
+              opacity: cardOpacity,
+              willChange: 'transform, opacity',
+            }}
+          >
+            <div
+              className='w-[280px] sm:w-[320px] lg:w-[360px] border border-default bg-subtle/40 p-8 lg:p-10 backdrop-blur-sm'
+              style={{
+                boxShadow: `0 0 ${40 * smooth}px ${10 * smooth}px rgba(var(--accent), ${0.08 * smooth})`,
+              }}
+            >
+              <h3
+                className='text-strong'
+                style={{
+                  fontSize: 'clamp(24px, 2.6vw, 32px)',
+                  fontWeight: 600,
+                  lineHeight: 1.15,
+                }}
+              >
+                Health.
+              </h3>
+              <p
+                className='mt-1 serif-accent text-muted'
+                style={{
+                  fontSize: 'clamp(18px, 1.8vw, 22px)',
+                  lineHeight: 1.3,
+                }}
+              >
+                Consumer-directed care
+              </p>
+            </div>
+          </div>
 
-        <div
-          id='index-approach-principles'
-          className='mt-16 lg:mt-24 divide-y divide-[rgb(var(--border-default))] border-t border-default'
-        >
-          {PRINCIPLES.map((principle, i) => (
-            <PrincipleRow key={principle.numeral} principle={principle} index={i} />
-          ))}
+          {/* Care card — far right */}
+          <div
+            id='index-approach-care'
+            className='absolute left-1/2 top-1/2'
+            style={{
+              transform: `translate(calc(-50% + ${careX}px), calc(-50% + ${careY}px)) rotate(${careRotate}deg) scale(${cardScale})`,
+              opacity: cardOpacity,
+              willChange: 'transform, opacity',
+            }}
+          >
+            <div
+              className='w-[280px] sm:w-[320px] lg:w-[360px] border border-default bg-subtle/40 p-8 lg:p-10 backdrop-blur-sm'
+              style={{
+                boxShadow: `0 0 ${40 * smooth}px ${10 * smooth}px rgba(var(--accent), ${0.08 * smooth})`,
+              }}
+            >
+              <h3
+                className='text-strong'
+                style={{
+                  fontSize: 'clamp(24px, 2.6vw, 32px)',
+                  fontWeight: 600,
+                  lineHeight: 1.15,
+                }}
+              >
+                Care.
+              </h3>
+              <p
+                className='mt-1 serif-accent text-muted'
+                style={{
+                  fontSize: 'clamp(18px, 1.8vw, 22px)',
+                  lineHeight: 1.3,
+                }}
+              >
+                Provider tech &amp; services
+              </p>
+            </div>
+          </div>
+
+          {/* Convergence card — appears as Health & Care merge */}
+          <div
+            id='index-approach-convergence-card'
+            className='absolute left-1/2 top-1/2'
+            style={{
+              transform: `translate(-50%, -50%) scale(${convScale})`,
+              opacity: convOpacity,
+              pointerEvents: convOpacity < 0.1 ? 'none' : 'auto',
+              willChange: 'transform, opacity',
+            }}
+          >
+            <div
+              className='w-[320px] sm:w-[380px] lg:w-[420px] border border-accent/40 bg-subtle/60 p-8 lg:p-10 backdrop-blur-sm'
+              style={{
+                boxShadow: `0 0 60px 20px rgba(var(--accent), ${0.12 * convOpacity})`,
+              }}
+            >
+              <h3
+                className='text-strong'
+                style={{
+                  fontSize: 'clamp(26px, 2.8vw, 36px)',
+                  fontWeight: 600,
+                  lineHeight: 1.15,
+                }}
+              >
+                Convergence.
+              </h3>
+              <p
+                className='mt-1 serif-accent text-accent'
+                style={{
+                  fontSize: 'clamp(18px, 1.8vw, 22px)',
+                  lineHeight: 1.3,
+                }}
+              >
+                Agency, access, outcomes
+              </p>
+            </div>
+          </div>
         </div>
       </div>
-    </section>
+    </>
   );
 };

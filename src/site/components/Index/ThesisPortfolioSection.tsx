@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WordReveal } from './WordReveal';
 
@@ -8,32 +8,55 @@ interface FeaturedCompany {
   logo: string;
   logoAlt: string;
   desc: string;
+  logoHeight: number;
 }
 
 const FEATURED: FeaturedCompany[] = [
   {
-    key: '0',
+    key: 'oura',
     logo: '/assets/1e47b16d0b.png',
     logoAlt: 'Oura logo',
-    desc: 'Continuous sensing that turns sleep, recovery, and readiness into daily, actionable signals, moving health upstream long before a clinic visit.',
+    desc: 'Smart ring for fitness, stress, sleep, and health.',
+    logoHeight: 52,
   },
   {
-    key: '1',
-    logo: '/assets/7daa38c8bc.png',
+    key: 'pairteam',
+    logo: '/assets/logo-pairteam-new.png',
     logoAlt: 'Pair Team logo',
-    desc: 'Rebuilding the front door to care for underserved communities, integrating clinical and behavioral support around the whole person.',
+    desc: 'AI-powered care delivery system for the safety net.',
+    logoHeight: 24,
   },
   {
-    key: '2',
+    key: 'branchlab',
     logo: '/assets/bc6f4d1ca9.png',
     logoAlt: 'BranchLab logo',
-    desc: 'An AI-native platform powering pharma commercialization, the data and workflow infrastructure that lets modern care move faster.',
+    desc: 'AI-native platform for pharma commercialization.',
+    logoHeight: 93,
+  },
+  {
+    key: 'tokaido',
+    logo: '/assets/logo-tokaido.png',
+    logoAlt: 'Tokaido Health logo',
+    desc: 'Intelligent pharmacy benefit navigation.',
+    logoHeight: 80,
+  },
+  {
+    key: 'ephemeral',
+    logo: '/assets/logo-ephemeral.png',
+    logoAlt: 'Ephemeral Technologies logo',
+    desc: 'Accelerating the creation and delivery of new medicines.',
+    logoHeight: 52,
   },
 ];
+
+const VISIBLE = 3;
 
 export const ThesisPortfolioSection = () => {
   const innerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
+  const [offset, setOffset] = useState(0);
+
+  const total = FEATURED.length;
 
   useEffect(() => {
     const el = innerRef.current;
@@ -60,6 +83,10 @@ export const ThesisPortfolioSection = () => {
     return () => observer.disconnect();
   }, []);
 
+  const visibleCompanies = Array.from({ length: VISIBLE }, (_, i) =>
+    FEATURED[(offset + i) % total]
+  );
+
   return (
     <section
       id='index-thesis-section'
@@ -78,7 +105,7 @@ export const ThesisPortfolioSection = () => {
         }}
       >
         <WordReveal
-          text='We back founders integrating upstream behavior with downstream clinical care, where the biggest health outcomes are actually built.'
+          text='Next Ventures is an early-stage venture capital firm accelerating the shift to an intelligent, interconnected future of health.'
           as='h2'
           className='max-w-[24ch] leading-[1.18] tracking-[-0.01em] text-[26px] sm:text-[34px] lg:text-[42px]'
           style={{ fontWeight: 400 }}
@@ -95,35 +122,51 @@ export const ThesisPortfolioSection = () => {
             aria-hidden='true'
             className='h-px flex-1 bg-default'
           />
+          {/* Carousel arrows */}
+          <div className='flex items-center gap-2'>
+            <button
+              onClick={() => setOffset((o) => (o - 1 + total) % total)}
+              className='w-9 h-9 flex items-center justify-center rounded-full border border-default transition-colors duration-200 hover:border-accent hover:text-accent'
+              style={{ cursor: 'pointer' }}
+              aria-label='Previous companies'
+            >
+              <ChevronLeft className='w-4 h-4' strokeWidth={1.5} />
+            </button>
+            <button
+              onClick={() => setOffset((o) => (o + 1) % total)}
+              className='w-9 h-9 flex items-center justify-center rounded-full border border-default transition-colors duration-200 hover:border-accent hover:text-accent'
+              style={{ cursor: 'pointer' }}
+              aria-label='Next companies'
+            >
+              <ChevronRight className='w-4 h-4' strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
 
         <div
           id='index-thesis-featured-grid'
           className='mt-12 grid grid-cols-1 md:grid-cols-3 gap-6'
         >
-          {FEATURED.map((company, i) => (
+          {visibleCompanies.map((company, i) => (
             <article
               key={company.key}
-              id={`index-thesis-featured-${i}`}
+              id={`index-thesis-featured-${offset + i}`}
               className='group flex flex-col justify-between gap-12 border border-default bg-subtle/40 p-8 lg:p-10 transition-colors duration-300 hover:border-strong'
+              style={{ minHeight: '280px' }}
             >
               <div
-                id={`index-thesis-featured-${i}-logo-wrap`}
-                className='flex items-center'
+                className='flex items-center h-10 md:h-12'
               >
                 <img
                   src={company.logo}
                   alt={company.logoAlt}
-                  className='w-auto h-10 md:h-12 object-contain opacity-80 group-hover:opacity-100 transition-opacity duration-300'
-                  style={{ filter: 'brightness(0) invert(1)' }}
+                  className='w-auto object-contain opacity-80 group-hover:opacity-100 transition-opacity duration-300'
+                  style={{ filter: 'brightness(0) invert(1)', height: `${company.logoHeight}px` }}
                   loading='lazy'
                 />
               </div>
 
-              <div
-                id={`index-thesis-featured-${i}-copy`}
-                className='flex flex-col gap-4'
-              >
+              <div className='flex flex-col gap-4'>
                 <p
                   className='max-w-[42ch] text-muted'
                   style={{ fontSize: 'clamp(15px, 1.4vw, 17px)', lineHeight: 1.5 }}
